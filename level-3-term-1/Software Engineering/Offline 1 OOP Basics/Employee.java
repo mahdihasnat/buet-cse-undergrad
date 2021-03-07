@@ -1,36 +1,27 @@
 
 
-public abstract class Employee {
-    private final String name;
+public abstract class Employee extends User {
+
 
     public Employee(String name) {
-        this.name = name;
+        super(name);
     }
 
-    public void Lookup(Account acc) throws Exception {
-        throw new Exception("Permission Denied");
+    public void Lookup(Account acc) {
+        System.out.println("Permission Denied");
     }
 
-    public void ApproveLoan(Bank bank, Account acc, int amount) throws Exception {
-        throw new Exception("Permission Denied");
+    public boolean ApproveLoan(Bank bank, LoanRequest loanRequest) {
+        System.out.println("Permission Denied");
+        return false;
     }
 
-    public void SeeInternalFund(Bank bank) throws Exception {
-        throw new Exception("Permission Denied");
+    public void SeeInternalFund(Bank bank) {
+        System.out.println("Permission Denied");
     }
 
-    public void ChangeInterestRate(String accountType, float new_interest_rate_per_cent) throws Exception {
-        throw new Exception("Permission Denied");
-    }
-
-
-    public String getName() {
-        return name;
-    }
-
-    @Override
-    public String toString() {
-        return getName();
+    public void ChangeInterestRate(String accountType, float new_interest_rate_per_cent) {
+        System.out.println("Permission Denied");
     }
 
 

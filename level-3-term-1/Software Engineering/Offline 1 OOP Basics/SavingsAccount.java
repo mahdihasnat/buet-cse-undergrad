@@ -21,19 +21,21 @@ public class SavingsAccount extends Account {
         return 10000;
     }
 
-    public SavingsAccount(String name, int deposit) {
+    public SavingsAccount(String name, Integer deposit) {
         super(name, deposit);
     }
 
     @Override
-    public void deposit(int amount) throws Exception {
-        super.deposit(amount);
+    public boolean deposit(int amount) {
+        return super.deposit(amount);
     }
 
     @Override
-    public void withdraw(int amount) throws Exception {
-        if (getBalance() - amount < 1000)
-            throw new Exception("Invalid transaction; current balance " + getBalance() + "$ ; account cannot not have less than 1000$ after withdrawal");
-        super.withdraw(amount);
+    public boolean withdraw(int amount) {
+        if (getBalance() - amount < 1000) {
+            System.out.println("Invalid transaction; current balance " + getBalance() + "$ ; account cannot not have less than 1000$ after withdrawal");
+            return false;
+        }
+        return super.withdraw(amount);
     }
 }

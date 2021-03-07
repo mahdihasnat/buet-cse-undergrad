@@ -25,17 +25,17 @@ public class StudentAccount extends Account {
     }
 
     @Override
-    public void deposit(int amount) throws Exception {
-        super.deposit(amount);
+    public boolean deposit(int amount) {
+        return super.deposit(amount);
     }
 
     @Override
-    public void withdraw(int amount) throws Exception {
-        if (amount > 10000)
-            throw new Exception("Invalid transaction; A student account cannot withdraw more than 10,000$ in one transaction");
-        if (getBalance() < amount)
-            throw new Exception("Invalid transaction; current balance " + getBalance() + "$");
-        super.withdraw(amount);
+    public boolean withdraw(int amount) {
+        if (amount > 10000) {
+            System.out.println("Invalid transaction; A student account cannot withdraw more than 10,000$ in one transaction");
+            return false;
+        }
+        return super.withdraw(amount);
     }
 
     @Override

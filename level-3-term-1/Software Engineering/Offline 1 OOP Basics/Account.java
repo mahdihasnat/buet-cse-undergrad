@@ -1,25 +1,35 @@
-public abstract class Account {
-    private final String name;
+public abstract class Account extends User {
+
     private int balance;
     private int loan = 0;
 
     public Account(String name, int balance) {
-        this.name = name;
+        super(name);
         this.balance = balance;
     }
 
-    public void deposit(int amount) throws Exception {
-        if (amount < 0)
-            throw new Exception("Transaction Failed! Amount cannot be negative");
+    public boolean deposit(int amount) {
+        if (amount < 0) {
+            System.out.println("Transaction Failed! Amount cannot be negative");
+            return false;
+        }
         incrementBalance(amount);
         System.out.println(amount + "$$ deposited; current balance " + getBalance() + "$");
+        return true;
     }
 
-    public void withdraw(int amount) throws Exception {
-        if (amount < 0)
-            throw new Exception("Transaction Failed! Amount cannot be negative");
+    public boolean withdraw(int amount) {
+        if (amount < 0) {
+            System.out.println("Transaction Failed! Amount cannot be negative");
+            return false;
+        }
+        if (getBalance() < amount) {
+            System.out.println("Invalid transaction; current balance " + getBalance() + "$");
+            return false;
+        }
         decrementBalance(amount);
         System.out.println("Successful transaction;" + amount + "$ debited from " + getName() + "'s account; Current balance " + getBalance() + "$");
+        return true;
     }
 
     public void query() {
@@ -40,10 +50,6 @@ public abstract class Account {
 
     public int getYearlyServiceCharge() {
         return 500;
-    }
-
-    public String getName() {
-        return name;
     }
 
     @Override

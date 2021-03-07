@@ -24,20 +24,26 @@ public class FixedAccount extends Account {
     }
 
     @Override
-    public void deposit(int amount) throws Exception {
-        if (amount < 50000)
-            throw new Exception("deposit amount for fixed account is less than 50,000$");
-        super.deposit(amount);
+    public boolean deposit(int amount) {
+        if (amount < 50000) {
+            System.out.println("deposit amount for fixed account is less than 50,000$");
+            return false;
+        }
+        return super.deposit(amount);
     }
 
     @Override
-    public void withdraw(int amount) throws Exception {
-        if (getBalance() < amount)
-            throw new Exception("Invalid transaction; current balance " + getBalance() + "$");
-        if (getAllowable_withdrawal_amount() < amount)
-            throw new Exception("Invalid transaction;One year didn't reach to withdraw money ,withdraw allowable amount" + allowable_withdrawal_amount + "$");
+    public boolean withdraw(int amount) {
+        if (getBalance() < amount) {
+            System.out.println("Invalid transaction; current balance " + getBalance() + "$");
+            return false;
+        }
+        if (getAllowable_withdrawal_amount() < amount) {
+            System.out.println("Invalid transaction;One year didn't reach to withdraw money ,withdraw allowable amount" + allowable_withdrawal_amount + "$");
+            return true;
+        }
         decrementAllowable_withdrawal_amount(amount);
-        super.withdraw(amount);
+        return super.withdraw(amount);
     }
 
     @Override

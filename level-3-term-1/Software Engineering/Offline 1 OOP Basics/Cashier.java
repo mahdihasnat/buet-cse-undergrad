@@ -5,7 +5,7 @@ public class Cashier extends Employee {
     }
 
     @Override
-    public void Lookup(Account acc) throws Exception {
+    public void Lookup(Account acc) {
         System.out.println(acc.getName() + "’s current balance " + acc.getBalance() + "$");
     }
 }
