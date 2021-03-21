@@ -127,10 +127,29 @@ public:
 
             previousSymbolInfo = currentSymbolInfo;
             currentSymbolInfo = currentSymbolInfo->getNextSymbolInfo();
-            index ++;
+            index++;
         }
         cout << "SymbolInfo not found in current ScopeTable #" << getId() << endl;
         return 0;
+    }
+
+    void printNonEmptyBuckets(ostream &os)
+    {
+        os << "ScopeTable # " << getId() << endl;
+        for (int i = 0; i < ScopeTable::total_bucket; i++)
+        {
+            if (bucket[i])
+            {
+                os << i << " --> ";
+                SymbolInfoChain<valueType> *currentSymbolInfo = bucket[i];
+                while (currentSymbolInfo)
+                {
+                    os << " " << (*currentSymbolInfo);
+                    currentSymbolInfo = currentSymbolInfo->getNextSymbolInfo();
+                }
+                os << endl;
+            }
+        }
     }
 
     friend ostream &operator<<(ostream &os, ScopeTable &st)

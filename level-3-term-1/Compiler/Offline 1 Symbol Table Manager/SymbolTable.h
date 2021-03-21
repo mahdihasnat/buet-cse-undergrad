@@ -98,6 +98,16 @@ public:
             cout << "Current ScopeTable is empty!" << endl;
     }
 
+    void printNonEmptyBucket(ostream & os)
+    {
+        ScopeTable<valueType> *current = getCurrentScopeTable();
+        while (current)
+        {
+            os << (*current) << endl;
+            current = current->getParentScopeTable();
+        }
+    }
+
     friend ostream &operator<<(ostream &os, const SymbolTable &st) //print all scope table
     {
         ScopeTable<valueType> *current = st.getCurrentScopeTable();
