@@ -11,6 +11,9 @@ using namespace std;
 
 SymbolTable<string> * symboltable;
 
+string BLOCK_COMMENT_BUFFER;
+string STRING_BUFFER;
+
 void printTokenAscii(char * s)
 {
 	while(*s)
@@ -81,11 +84,10 @@ string get_row_string(string s)
 	return ret;
 }
 
-int get_lineno()
+int get_lineno(string text = yytext)
 {
-	string symbol = yytext;
 	int ret =  yylineno;
-	for(char c:symbol)
+	for(char c:text)
 		ret-=c=='\n';
 	return ret;
 }
@@ -103,7 +105,7 @@ int error_count = 0;
 void processError(int line_number, string text, string reason)
 {
 	error_count++;
-	cerr<<"Error at line no "<<line_number<<": "<<reason<<" "<<text<<"\n";
+	cerr<<"\nError at line no "<<line_number<<": "<<reason<<" "<<text<<"\n";
 }
 
 void insertSymbol(string key , string value)
@@ -113,7 +115,12 @@ void insertSymbol(string key , string value)
 }
 
 %}
+
+
 	// to comment in this section : TAB\\ or TAB/*
+
+%x BLOCK_COMMENT_STATE
+%x STRING_STATE
 
 NEWLINE \r?\n
 CONTINUOUS_LINE \\{NEWLINE}
@@ -123,16 +130,32 @@ WHITE_SPACES {WHITE_SPACE}+
 LINE_COMMENT \/\/([^\r\n]|{CONTINUOUS_LINE})*
 	// line comment = // anything except new line  + continous line\
 						= anychar except \r + continous line
-BLOCK_COMMENT "/*"([^*]|("*"[^//]))*"*/"
-	//block comment = /* ( anything except */  \
-						=  anything except * at begining +\
-						 anything with * at begining \
-						 followed by anythinh except / )  */
-CONST_INT [0-9]+
-CONST_FLOAT [0-9]*(\.[0-9]+)?(E[+-]?[0-9]+)?
-	//float  = 3.14159, 3.14159E-10, .314159 and 314159E10
 
-CONST_CHAR '(([ -~]{-}[\\'])|(\\[nt'afrbv0\\]))'
+BLOCK_COMMENT_START "/*"
+BLOCK_COMMENT_END "*/"
+
+DIGIT [0-9]
+CONST_INT [0-9]+
+EXPONENT ((E|e)[+-]?{DIGIT}+)
+CONST_FLOAT ((({DIGIT}+\.{DIGIT}*)|({DIGIT}*\.{DIGIT}+)){EXPONENT}?)|({DIGIT}+{EXPONENT})
+	//float  = 3.14159, 3.14159E-10, .314159 and 314159E10
+	// two case 
+	//1.with decimal(either int part or float part  has digit) - exponent optional
+	//2.without decimal - exponent must , base must
+
+MULTIPLE_DECIMAL_ERROR [0-9]*\.[0-9]*(\.[0-9]*)+({EXPONENT}\.{DIGIT}*)*
+
+NUMBERIC_IDENTIFIER_ERROR ({CONST_FLOAT}|{CONST_INT}){IDENTIFIER}
+
+NUMBER_FORMAT_ERROR {CONST_FLOAT}(\.{DIGIT}*)*
+
+
+SINGLE_CHAR_EXCEPT_SINGLE_QUOTE {CONTINUOUS_LINE}*([^'\n\\\r]|\\.){CONTINUOUS_LINE}*
+	//1.any single char except ( escape , single quote , \n \r )
+	//2. escape followed by anything
+	
+	//CONST_CHAR '(([ -~]{-}[\\'])|(\\[nt'afrbv0\\]))'
+CONST_CHAR '{SINGLE_CHAR_EXCEPT_SINGLE_QUOTE}'
 	//'\n','\t','\\','\'','\a','\f','\r','\b','\v'and'\0'
 	// or 'a' , 'z'
 
@@ -140,13 +163,8 @@ ALPHANUMERIC_CHAR [a-zA-Z0-9]
 ALPHABET_CHAR [a-zA-Z]
 IDENTIFIER [a-zA-Z_]({ALPHANUMERIC_CHAR}|_)*
 
-STRING \"([^"\\\n\r]|(\\[^\n\r])|{CONTINUOUS_LINE})*\"
-	// can't contain \r\n anywhere except continuous line
-	// can't  end with \" 
-	// can't contain single "
-	// can contain continuous line
-	// if escape char then any char must follow
-	// so inside string  = ( not escape + not " + not \n + not \r) or (escape + anychar) or continuous line
+STRING_START \"
+STRING_END \"
 
 ADDOP [+\-]
 	// + , - ADDOP
@@ -159,22 +177,15 @@ RELOP ([<>]=?)|([=!]=)
 LOGICOP "&&"|"||"
 	//&&, || LOGICOP
 
-MULTIPLE_DECIMAL_ERROR [0-9]*\.[0-9]*(\.[0-9]*)+
 
-NUMBERIC_IDENTIFIER_ERROR {CONST_FLOAT}{IDENTIFIER}
+MULTI_CHAR_ERROR '{SINGLE_CHAR_EXCEPT_SINGLE_QUOTE}{2,}'
+	// single ' followed by anything except single ' followed by single '
 
-NUMBER_FORMAT_ERROR {CONST_FLOAT}(E[+-]?[0-9]+)+{CONST_FLOAT}
-
-MULTI_CHAR_ERROR '([^'\r\n]|\\'){2,}'
-
-UNTERMINATED_CHAR_ERROR '([^' \n\r]|\\')*
+UNTERMINATED_CHAR_ERROR '{SINGLE_CHAR_EXCEPT_SINGLE_QUOTE}*
 	// single ' followed by enything except single ' or space newline
-EMPTY_CHAR_ERROR ''
-UNTERMINATED_STRING_ERROR  \"([^"\\\n\r]|(\\[^\n\r])|{CONTINUOUS_LINE})*
-	// just same regx except last " part
-UNTERMINATED_COMMENT_ERROR	"/*"([^*]|("*"[^//]))*
-	// same regx  as block comment without last */
-	// line comment cannot be unterminated
+EMPTY_CHAR_ERROR '{CONTINUOUS_LINE}*'
+
+
 %%
 
 {NEWLINE}	{
@@ -196,23 +207,82 @@ UNTERMINATED_COMMENT_ERROR	"/*"([^*]|("*"[^//]))*
 	*/
 {LINE_COMMENT}	{
 					
-					cerr<<"Line no "<< get_lineno() <<": Token <COMMENT> Lexeme "<<yytext<<" found\n";
+					cerr<<"\nLine no "<< get_lineno() <<": Token <COMMENT> Lexeme "<<yytext<<" found\n";
 				}
-{BLOCK_COMMENT}	{
-					cerr<<"Line no "<< get_lineno() <<": Token <COMMENT> Lexeme "<<yytext<<" found\n";;
-				}
+{BLOCK_COMMENT_START}	{
+							BEGIN BLOCK_COMMENT_STATE;
+							BLOCK_COMMENT_BUFFER+=yytext;
+					}
+<BLOCK_COMMENT_STATE>{
+	{BLOCK_COMMENT_END}	{
+		BLOCK_COMMENT_BUFFER+=yytext;
+
+		//yytext = BLOCK_COMMENT_BUFFER;
+		cerr<<"\nLine no "<< get_lineno(BLOCK_COMMENT_BUFFER) <<": Token <COMMENT> Lexeme "<<BLOCK_COMMENT_BUFFER<<" found\n";
+
+		BLOCK_COMMENT_BUFFER.clear();
+		BEGIN INITIAL;
+	}
+	. BLOCK_COMMENT_BUFFER+=yytext;
+	{WHITE_SPACES} BLOCK_COMMENT_BUFFER+=yytext;
+	<<EOF>> {
+				//yytext = BLOCK_COMMENT_BUFFER.c_str();
+				processError( get_lineno(BLOCK_COMMENT_BUFFER)  ,BLOCK_COMMENT_BUFFER , "Unterminated Comment");
+
+				BLOCK_COMMENT_BUFFER.clear();
+				BEGIN INITIAL;
+			}
+}
+
+{STRING_START} {
+	BEGIN STRING_STATE;
+	STRING_BUFFER+=yytext;
+}
+<STRING_STATE>{
+	{STRING_END}	{
+			STRING_BUFFER+=yytext;
+
+			
+			string row_symbol = get_row_string(STRING_BUFFER);
+			
+			processsToken("STRING" , STRING_BUFFER);
+
+			cerr<<"\nLine no "<< get_lineno(STRING_BUFFER) <<": Token <STRING> Lexeme "<<STRING_BUFFER<<" found";
+			cerr<<" --> <STRING, "<<row_symbol<<">\n";
+
+			STRING_BUFFER.clear();
+			BEGIN INITIAL;
+		}
+	{CONTINUOUS_LINE} STRING_BUFFER+=yytext;
+	\\.	STRING_BUFFER+=yytext;
+	. STRING_BUFFER+=yytext;
+
+	<<EOF>> {
+				processError( get_lineno(STRING_BUFFER)  ,STRING_BUFFER , "Unterminated String");
+				STRING_BUFFER.clear();
+				BEGIN INITIAL;
+			}
+	\n {
+				STRING_BUFFER+=yytext;
+				processError( get_lineno(STRING_BUFFER)  ,STRING_BUFFER , "Unterminated String");
+				STRING_BUFFER.clear();
+				BEGIN INITIAL;
+			}
+	
+}
+	
+
 
 {CONST_INT}	{
 		string symbol = string(yytext);
 		processsToken("CONST_INT" , symbol);
-		cerr<<"Line no "<< get_lineno() <<": Token <CONST_INT> Lexeme "<<symbol<<" found\n";
+		cerr<<"\nLine no "<< get_lineno() <<": Token <CONST_INT> Lexeme "<<symbol<<" found\n";
 		insertSymbol(symbol ,"CONST_INT" );
 	}
-
 {CONST_FLOAT}	{
 		string symbol = string(yytext);
 		processsToken("CONST_FLOAT" ,symbol );
-		cerr<<"Line no "<< get_lineno() <<": Token <CONST_FLOAT> Lexeme "<<symbol<<" found\n";
+		cerr<<"\nLine no "<< get_lineno() <<": Token <CONST_FLOAT> Lexeme "<<symbol<<" found\n";
 		insertSymbol(symbol ,"CONST_FLOAT" );
 	}
 {CONST_CHAR}	{
@@ -229,127 +299,135 @@ UNTERMINATED_COMMENT_ERROR	"/*"([^*]|("*"[^//]))*
 					ascii_symbol = get_row_char(ascii_symbol);
 
 					processsToken("CONST_CHAR" , ascii_symbol);
-					cerr<<"Line no "<< get_lineno() <<": Token <CONST_CHAR> Lexeme "<<symbol<<"found --> <CHAR_CONST, "<<ascii_symbol<<"> \n";
+					cerr<<"\nLine no "<< get_lineno() <<": Token <CONST_CHAR> Lexeme "<<symbol<<"found --> <CHAR_CONST, "<<ascii_symbol<<"> \n";
 					insertSymbol(symbol ,"CONST_CHAR" );
 				}
 
 "if"    {
                 processsToken("IF","");
-                cerr<<"Line no "<< get_lineno() <<": Token <IF> Lexeme "<<yytext<<" found\n";  
+                cerr<<"\nLine no "<< get_lineno() <<": Token <IF> Lexeme "<<yytext<<" found\n";  
         }
 "else"  {
                 processsToken("ELSE","");
-                cerr<<"Line no "<< get_lineno() <<": Token <ELSE> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <ELSE> Lexeme "<<yytext<<" found\n";
         }
 "for"   {
                 processsToken("FOR","");
-                cerr<<"Line no "<< get_lineno() <<": Token <FOR> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <FOR> Lexeme "<<yytext<<" found\n";
         }
 "while" {
                 processsToken("WHILE","");
-                cerr<<"Line no "<< get_lineno() <<": Token <WHILE> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <WHILE> Lexeme "<<yytext<<" found\n";
         }
 "do"    {
                 processsToken("DO","");
-                cerr<<"Line no "<< get_lineno() <<": Token <DO> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <DO> Lexeme "<<yytext<<" found\n";
         }
 "break" {
                 processsToken("BREAK","");
-                cerr<<"Line no "<< get_lineno() <<": Token <BREAK> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <BREAK> Lexeme "<<yytext<<" found\n";
         }
 "int"   {
                 processsToken("INT","");
-                cerr<<"Line no "<< get_lineno() <<": Token <INT> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <INT> Lexeme "<<yytext<<" found\n";
         }
 "char"  {
                 processsToken("CHAR","");
-                cerr<<"Line no "<< get_lineno() <<": Token <CHAR> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <CHAR> Lexeme "<<yytext<<" found\n";
         }
 "float" {
                 processsToken("FLOAT","");
-                cerr<<"Line no "<< get_lineno() <<": Token <FLOAT> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <FLOAT> Lexeme "<<yytext<<" found\n";
         }
 "double"        {
                 processsToken("DOUBLE","");
-                cerr<<"Line no "<< get_lineno() <<": Token <DOUBLE> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <DOUBLE> Lexeme "<<yytext<<" found\n";
         }
 "void"  {
                 processsToken("VOID","");
-                cerr<<"Line no "<< get_lineno() <<": Token <VOID> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <VOID> Lexeme "<<yytext<<" found\n";
         }
 "return"        {
                 processsToken("RETURN","");
-                cerr<<"Line no "<< get_lineno() <<": Token <RETURN> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <RETURN> Lexeme "<<yytext<<" found\n";
         }
 "switch"        {
                 processsToken("SWITCH","");
-                cerr<<"Line no "<< get_lineno() <<": Token <SWITCH> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <SWITCH> Lexeme "<<yytext<<" found\n";
         }
 "case"  {
                 processsToken("CASE","");
-                cerr<<"Line no "<< get_lineno() <<": Token <CASE> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <CASE> Lexeme "<<yytext<<" found\n";
+        }
+"default"       {
+                processsToken("DEFAULT","");
+                cerr<<"Line no "<<yylineno<<": Token <DEFAULT> Lexeme "<<yytext<<" found\n";
+        }
+"continue"      {
+                processsToken("CONTINUE","");
+                cerr<<"Line no "<<yylineno<<": Token <CONTINUE> Lexeme "<<yytext<<" found\n";
         }
 "="     {
                 processsToken("ASSIGNOP",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <ASSIGNOP> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <ASSIGNOP> Lexeme "<<yytext<<" found\n";
         }
 "!"     {
                 processsToken("NOT",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <NOT> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <NOT> Lexeme "<<yytext<<" found\n";
         }
 "("     {
                 processsToken("LPAREN",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <LPAREN> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <LPAREN> Lexeme "<<yytext<<" found\n";
         }
 ")"     {
                 processsToken("RPAREN",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <RPAREN> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <RPAREN> Lexeme "<<yytext<<" found\n";
         }
 "{"     {
                 processsToken("LCURL",string(yytext));
 				symboltable->enterScope();
-                cerr<<"Line no "<< get_lineno() <<": Token <LCURL> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <LCURL> Lexeme "<<yytext<<" found\n";
         }
 "}"     {
                 processsToken("RCURL",string(yytext));
 				symboltable->exitScope();
-                cerr<<"Line no "<< get_lineno() <<": Token <RCURL> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <RCURL> Lexeme "<<yytext<<" found\n";
         }
 "["     {
                 processsToken("LTHIRD",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <LTHIRD> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <LTHIRD> Lexeme "<<yytext<<" found\n";
         }
 "]"     {
                 processsToken("RTHIRD",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <RTHIRD> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <RTHIRD> Lexeme "<<yytext<<" found\n";
         }
 ","     {
                 processsToken("COMMA",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <COMMA> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <COMMA> Lexeme "<<yytext<<" found\n";
         }
 ";"     {
                 processsToken("SEMICOLON",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <SEMICOLON> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <SEMICOLON> Lexeme "<<yytext<<" found\n";
         }
 {LOGICOP}	{
 				processsToken("LOGICOP",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <LOGICOP> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <LOGICOP> Lexeme "<<yytext<<" found\n";
         }
 {ADDOP}		{
 				processsToken("ADDOP",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <ADDOP> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <ADDOP> Lexeme "<<yytext<<" found\n";
 			}
 {MULOP}		{
 				processsToken("MULOP",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <MULOP> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <MULOP> Lexeme "<<yytext<<" found\n";
 			}
 {INCOP}		{
 				processsToken("INCOP",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <INCOP> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <INCOP> Lexeme "<<yytext<<" found\n";
 			}
 {RELOP}		{
 				processsToken("RELOP",string(yytext));
-                cerr<<"Line no "<< get_lineno() <<": Token <RELOP> Lexeme "<<yytext<<" found\n";
+                cerr<<"\nLine no "<< get_lineno() <<": Token <RELOP> Lexeme "<<yytext<<" found\n";
 			}
 
 
@@ -357,24 +435,12 @@ UNTERMINATED_COMMENT_ERROR	"/*"([^*]|("*"[^//]))*
 					string symbol = string(yytext);
 					processsToken("ID" , symbol);
 
-					cerr<<"Line no "<< get_lineno() <<": Token <ID> Lexeme "<<symbol<<" found\n";
+					cerr<<"\nLine no "<< get_lineno() <<": Token <ID> Lexeme "<<symbol<<" found\n";
 					insertSymbol(symbol , "ID");
 					// if(symboltable->insert(symbl,"ID"))
 					// 	symboltable->printNonEmpotyBuckets(cerr);
 				}
 
-{STRING}	{ 
-					//cerr<<yytext<<"\n";
-					string symbol = string(yytext);
-					//cout<<"<STRING, "<<symbol<<">";
-					string row_symbol = get_row_string(symbol);
-					
-					processsToken("STRING" , row_symbol);
-
-					cerr<<"Line no "<< get_lineno() <<": Token <STRING> Lexeme "<<symbol<<" found";
-					cerr<<" --> <STRING, "<<row_symbol<<">\n";
-
-				}
 
 {MULTIPLE_DECIMAL_ERROR}	{
 								processError( get_lineno()  , yytext , "Too many decimal points");
@@ -393,13 +459,7 @@ UNTERMINATED_COMMENT_ERROR	"/*"([^*]|("*"[^//]))*
 						}	
 {EMPTY_CHAR_ERROR}	{
 						processError( get_lineno()  , yytext , "Empty character constant error");
-					}	
-{UNTERMINATED_STRING_ERROR}	{
-								processError( get_lineno()  , yytext , "Unterminated String");
-							}
-{UNTERMINATED_COMMENT_ERROR}	{
-			processError( get_lineno()  ,yytext , "Unterminated Comment");
-}
+					}
 .	{
 		processError( get_lineno()  , yytext , "Unrecognized character" );
 	}
