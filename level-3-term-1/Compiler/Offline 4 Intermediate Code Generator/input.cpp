@@ -1,21 +1,30 @@
+//  short circuit and 
+// short circuit or
 
-int bar(int x,int y);
-int foo(int x,int y)
+int foo()
 {
-    if(x == 0 || y == 0)
-        return 1;
-    else return foo(x-1,y) + bar(x,y-1);
+	int x;
+	x=1;
+	println(x);
+	return x;
 }
 
-int bar(int x,int y)
+void main()
 {
-    if(x==0 || y ==0)
-        return 1;
-    else return foo(x-1,y) + bar(x,y-1) + 1;
-}
 
-int main(){
-    int x ;
-    x=foo(2,4);
-    println(x);
+	int ok;
+	ok =2;
+	if(0 && foo())
+	{
+		println(ok);// prints nothing
+	}
+	
+	int ok2;
+	ok2 = 4;
+	if(1 || foo())
+	{
+		println(ok2); // print 4 only
+	}
+	
+
 }
