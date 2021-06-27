@@ -1,30 +1,11 @@
-//  short circuit and 
-// short circuit or
-
-int foo()
+// float variable printing 
+// int cross float divison
+int main()
 {
-	int x;
-	x=1;
-	println(x);
-	return x;
-}
-
-void main()
-{
-
-	int ok;
-	ok =2;
-	if(0 && foo())
-	{
-		println(ok);// prints nothing
-	}
-	
-	int ok2;
-	ok2 = 4;
-	if(1 || foo())
-	{
-		println(ok2); // print 4 only
-	}
-	
-
+	int i;
+	float f;
+	i= 10/7; println(i); // 1
+	f = 10/7.0;println(f); // 1.42
+	f = 10.0/7;println(f); // 1.42
+	f = 10.0/7.0;println(f); // 1.42
 }
