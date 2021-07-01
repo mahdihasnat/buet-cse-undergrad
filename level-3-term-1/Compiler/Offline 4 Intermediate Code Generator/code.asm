@@ -188,88 +188,222 @@ println_float PROC
     RET 2
     
 println_float ENDP
-main PROC
+one1 PROC
 ;>>
 	PUSH BP
 	MOV BP , SP
-	;Line 11: DATA SEGMENT INITIALIZATION
-	MOV AX, @DATA
-	MOV DS, AX
 	SUB SP , 2
+	;Line 4: float number = 1.10
+	MOV CX , 110
+	MOV -2[BP] , CX
+	;Line 4: CX = assigned value
+	MOV CX , -2[BP]
+	PUSH CX
+	CALL println_float
+	;Line 4: integar = 1
+	MOV CX , 1
+	SUB SP , -2
+	JMP one1_exit
+	ADD SP , 2
+	one1_exit:
+	POP BP
+	RET 0
+	;<<
+one1 ENDP
+one2 PROC
+;>>
+	PUSH BP
+	MOV BP , SP
 	SUB SP , 2
-	;>>
-		;Line 7: /
-		;Line 7: integar = 10
-		MOV CX , 10
-		PUSH CX
-		;Line 7: integar = 7
-		MOV CX , 7
-		POP AX
-		CWD
-		IDIV CX
-		MOV CX , AX
-		;<<
+	;Line 5: float number = 1.20
+	MOV CX , 120
+	MOV -2[BP] , CX
+	;Line 5: CX = assigned value
+	MOV CX , -2[BP]
+	PUSH CX
+	CALL println_float
+	;Line 5: integar = 1
+	MOV CX , 1
+	SUB SP , -2
+	JMP one2_exit
+	ADD SP , 2
+	one2_exit:
+	POP BP
+	RET 0
+	;<<
+one2 ENDP
+one3 PROC
+;>>
+	PUSH BP
+	MOV BP , SP
+	SUB SP , 2
+	;Line 6: float number = 1.30
+	MOV CX , 130
+	MOV -2[BP] , CX
+	;Line 6: CX = assigned value
+	MOV CX , -2[BP]
+	PUSH CX
+	CALL println_float
+	;Line 6: integar = 1
+	MOV CX , 1
+	SUB SP , -2
+	JMP one3_exit
+	ADD SP , 2
+	one3_exit:
+	POP BP
+	RET 0
+	;<<
+one3 ENDP
+zero1 PROC
+;>>
+	PUSH BP
+	MOV BP , SP
+	SUB SP , 2
+	;Line 7: float number = 0.10
+	MOV CX , 10
 	MOV -2[BP] , CX
 	;Line 7: CX = assigned value
 	MOV CX , -2[BP]
 	PUSH CX
-	CALL println_int
-	;>>
-		;Line 8: /
-		;Line 8: integar = 10
-		MOV CX , 10
-		PUSH CX
-		;Line 8: float number = 7.00
-		MOV CX , 700
-		POP AX
-		IMUL FIXED_POINT_MULTIPLIER
-		IMUL FIXED_POINT_MULTIPLIER
-		IDIV CX
-		MOV CX , AX
-		;<<
-	MOV -4[BP] , CX
+	CALL println_float
+	;Line 7: integar = 0
+	MOV CX , 0
+	SUB SP , -2
+	JMP zero1_exit
+	ADD SP , 2
+	zero1_exit:
+	POP BP
+	RET 0
+	;<<
+zero1 ENDP
+zero2 PROC
+;>>
+	PUSH BP
+	MOV BP , SP
+	SUB SP , 2
+	;Line 8: float number = 0.20
+	MOV CX , 20
+	MOV -2[BP] , CX
 	;Line 8: CX = assigned value
-	MOV CX , -4[BP]
+	MOV CX , -2[BP]
 	PUSH CX
 	CALL println_float
-	;>>
-		;Line 9: /
-		;Line 9: float number = 10.00
-		MOV CX , 1000
-		PUSH CX
-		;Line 9: integar = 7
-		MOV CX , 7
-		POP AX
-		CWD
-		IDIV CX
-		MOV CX , AX
-		;<<
-	MOV -4[BP] , CX
+	;Line 8: integar = 0
+	MOV CX , 0
+	SUB SP , -2
+	JMP zero2_exit
+	ADD SP , 2
+	zero2_exit:
+	POP BP
+	RET 0
+	;<<
+zero2 ENDP
+zero3 PROC
+;>>
+	PUSH BP
+	MOV BP , SP
+	SUB SP , 2
+	;Line 9: float number = 0.30
+	MOV CX , 30
+	MOV -2[BP] , CX
 	;Line 9: CX = assigned value
-	MOV CX , -4[BP]
+	MOV CX , -2[BP]
 	PUSH CX
 	CALL println_float
+	;Line 9: integar = 0
+	MOV CX , 0
+	SUB SP , -2
+	JMP zero3_exit
+	ADD SP , 2
+	zero3_exit:
+	POP BP
+	RET 0
+	;<<
+zero3 ENDP
+main PROC
+;>>
+	PUSH BP
+	MOV BP , SP
+	;Line 26: DATA SEGMENT INITIALIZATION
+	MOV AX, @DATA
+	MOV DS, AX
+	SUB SP , 2
+	;Line 14: integar = 5
+	MOV CX , 5
+	MOV -2[BP] , CX
+	;Line 14: CX = assigned value
+	CALL one1
+	JCXZ after_and_1
+	CALL zero1
+	CMP CX , 0
+	JNZ after_or_0
+	CALL one2
+	after_or_0:
+	after_and_1:
+	JCXZ if_false2
 	;>>
-		;Line 10: /
-		;Line 10: float number = 10.00
-		MOV CX , 1000
-		PUSH CX
-		;Line 10: float number = 7.00
-		MOV CX , 700
-		POP AX
-		IMUL FIXED_POINT_MULTIPLIER
-		IDIV CX
-		MOV CX , AX
+		MOV CX , 1
+		JMP if_end2
 		;<<
-	MOV -4[BP] , CX
-	;Line 10: CX = assigned value
-	MOV CX , -4[BP]
+	if_false2:
+	;>>
+		;<<
+	if_end2:
+	CALL one1
+	CMP CX , 0
+	JNZ after_or_3
+	CALL one2
+	after_or_3:
+	JCXZ if_false4
+	;>>
+		MOV CX , 1
+		JMP if_end4
+		;<<
+	if_false4:
+	;>>
+		;<<
+	if_end4:
+	MOV CX , -2[BP]
 	PUSH CX
-	CALL println_float
-	ADD SP , 4
+	CALL println_int
+	CALL zero1
+	CMP CX , 0
+	JNZ after_or_5
+	CALL zero2
+	after_or_5:
+	JCXZ if_false6
+	;>>
+		MOV CX , 1
+		JMP if_end6
+		;<<
+	if_false6:
+	;>>
+		;<<
+	if_end6:
+	MOV CX , -2[BP]
+	PUSH CX
+	CALL println_int
+	CALL zero1
+	CMP CX , 0
+	JNZ after_or_7
+	CALL one1
+	after_or_7:
+	JCXZ if_false8
+	;>>
+		MOV CX , 1
+		JMP if_end8
+		;<<
+	if_false8:
+	;>>
+		;<<
+	if_end8:
+	MOV CX , -2[BP]
+	PUSH CX
+	CALL println_int
+	ADD SP , 2
 	main_exit:
 	POP BP
-	;Line 11: EXIT 0
+	;Line 26: EXIT 0
 	MOV AH, 4CH
 	INT 21H
 	RET 0
