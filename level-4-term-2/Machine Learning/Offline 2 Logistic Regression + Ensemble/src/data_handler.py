@@ -6,9 +6,9 @@ def load_dataset():
     and processing to return a 2D feature matrix and a vector of class
     :return:
     """
-    filename = 'data_banknote_authentication.txt'
+    filename = 'data_banknote_authentication.csv'
     
-    data = np.genfromtxt(filename, delimiter=',', skip_header=0,dtype=np.float64)
+    data = np.genfromtxt(filename, delimiter=',', skip_header=1,dtype=np.float64)
     
     
     data1 , data2 = np.split(data, [4], axis=1)
