@@ -7,7 +7,16 @@ style.use('fivethirtyeight')
 import numpy as np
 
 
-    
+def test_animate(k):
+    X = load_dataset()
+    params = {}
+    params['k'] = k
+    params['max_iter'] = 1000
+    params['tol'] = 1e-6
+    params['verbose'] = True
+    g = GMM(**params)
+    g.animate(X)
+
 def main():
     x = load_dataset()
     
@@ -50,5 +59,6 @@ def main():
     g.animate(x)
 
 if __name__ == '__main__':
-    main()
+    test_animate(3)
+    # main()
     

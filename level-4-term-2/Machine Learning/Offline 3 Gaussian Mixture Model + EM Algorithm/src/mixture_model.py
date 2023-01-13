@@ -84,22 +84,65 @@ class GMM:
 
     def predict(self,X):
         pass
+    
+    def draw_gaussian(self, X):
+        
+        plt.scatter(X[:, 0], X[:, 1], c=self.r.argmax(axis=1), cmap='viridis', s=40, edgecolor='k',
+                    alpha=0.2, marker='.')
+        x, y = np.mgrid[np.min(X[:, 0]):np.max(X[:, 0]):.01, np.min(X[:, 1]):np.max(X[:, 1]):.01]
+        positions = np.dstack((x, y))
+        for i in range(self.k):
+            
+            plt.contour(x, y, self.multivariate_normal(positions, self.mu[i], self.sigma[i])
+                        , colors='black', alpha=0.6, linewidths=1)
+            plt.show()
 
     def animate(self, X):
         
-        self.init()
+        self.init(X)
         assert self.d == 2 , "only support 2D data"
 
         fig = plt.figure()
         plt.ion()
 
+        last_log_likelihood = np.inf
         for i in range(self.max_iter):
             self.e_step(X)
             self.m_step(X)
+            ll = self.log_likelihood(X)
+            if np.abs(last_log_likelihood-ll) < self.tol:
+                break
+            last_log_likelihood = ll
+            if self.verbose and i % 5 == 0:
+                # print("mean = ", self.mu)
+                # print("sigma = ", self.sigma)
+                print("iter = ", i, "log_likelihood = ", self.log_likelihood(X))
+
+            
+            # x_min, x_max = np.min(X[:, 0]), np.max(X[:, 0])
+            # y_min, y_max = np.min(X[:, 1]), np.max(X[:, 1])
+            # x, y = np.linspace(x_min, x_max, 100), np.linspace(y_min, y_max, 100)
+            # X_mesh, Y_mesh = np.meshgrid(x, y)
+            # print("shape of X_mesh = ", X_mesh.shape)
+            # print("shape of Y_mesh = ", Y_mesh.shape)
+            # # Calculate the probability density function for each Gaussian component on the meshgrid
+            # Z = np.zeros((len(x), len(y)))
+            # for i in range(self.k):
+            #     Z += self.pi[i] * self.multivariate_normal(np.column_stack((X_mesh.ravel(), Y_mesh.ravel())), 
+            #                                                self.mu[i], self.sigma[i])
+            #     Z = Z.reshape(X_mesh.shape)
+
+            # # Plot the contour lines
+            # plt.contour(X_mesh, Y_mesh, Z)
+            # plt.show()
+            
+            
             
             plt.clf()
+            self.draw_gaussian(X)
             plt.title("Iteration {}".format(i))
             plt.pause(0.005)
+    
 
         plt.ioff()
 
